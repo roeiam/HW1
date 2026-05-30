@@ -1,3 +1,21 @@
-<resources>
-    <string name="app_name">HW1</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <string name="app_name" translatable="false" tools:ignore="Typos">HW1</string>
+
+    <string name="game_title">Obstacle Race</string>
+    <string name="lives_initial">Lives: 3</string>
+    <string name="lives_format">Lives: %1$d</string>
+    <string name="status_start">Use the buttons to avoid obstacles</string>
+    <string name="status_game_over">Game Over! Press Restart to play again</string>
+
+    <string name="button_left">← Left</string>
+    <string name="button_restart">Restart</string>
+    <string name="button_right">Right →</string>
+
+    <string name="toast_crash">Crash!</string>
+    <string name="toast_game_over">Game Over!</string>
+
+    <string name="car_emoji" translatable="false">🏎️</string>
+    <string name="obstacle_emoji" translatable="false">⬛</string>
+
 </resources>

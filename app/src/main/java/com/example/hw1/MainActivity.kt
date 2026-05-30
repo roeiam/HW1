@@ -6,10 +6,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.Animation
 import android.view.animation.LinearInterpolator
+import android.view.animation.Transformation
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -44,8 +47,27 @@ class MainActivity : AppCompatActivity() {
     private data class GameObstacle(
         val view: TextView,
         var lane: Int,
-        var alreadyHit: Boolean = false
+        var alreadyHit: Boolean = false,
+        var visualY: Float = 0f,
+        var animationToken: Int = 0
     )
+
+    private class MatrixFallAnimation(
+        private val fromY: Float,
+        private val toY: Float,
+        private val onPositionChanged: (Float) -> Unit
+    ) : Animation() {
+
+        override fun applyTransformation(interpolatedTime: Float, transformation: Transformation) {
+            val currentY = fromY + ((toY - fromY) * interpolatedTime)
+            transformation.matrix.setTranslate(0f, currentY)
+            onPositionChanged(currentY)
+        }
+
+        override fun willChangeBounds(): Boolean {
+            return false
+        }
+    }
 
     private val collisionChecker = object : Runnable {
         override fun run() {
@@ -95,7 +117,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun createCar() {
         carView = TextView(this)
-        carView.text = "🏎️"
+        carView.text = getString(R.string.car_emoji)
         carView.textSize = 42f
         carView.gravity = Gravity.CENTER
 
@@ -113,8 +135,8 @@ class MainActivity : AppCompatActivity() {
         lives = 3
         carLane = 1
 
-        livesText.text = "Lives: $lives"
-        statusText.text = "Use the buttons to avoid obstacles"
+        livesText.text = getString(R.string.lives_format, lives)
+        statusText.text = getString(R.string.status_start)
         restartButton.visibility = View.GONE
 
         handler.removeCallbacksAndMessages(null)
@@ -164,7 +186,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun createObstacle(delayMs: Long) {
         val obstacleView = TextView(this)
-        obstacleView.text = "⬛"
+        obstacleView.text = getString(R.string.obstacle_emoji)
         obstacleView.textSize = 38f
         obstacleView.gravity = Gravity.CENTER
 
@@ -190,31 +212,51 @@ class MainActivity : AppCompatActivity() {
     private fun animateObstacle(obstacle: GameObstacle) {
         if (gameOver) return
 
-        obstacle.view.animate().cancel()
+        obstacle.view.clearAnimation()
         obstacle.alreadyHit = false
         obstacle.lane = Random.nextInt(0, 3)
+        obstacle.animationToken++
+
+        val currentToken = obstacle.animationToken
 
         val oldParent = obstacle.view.parent as? ViewGroup
         oldParent?.removeView(obstacle.view)
 
         laneViews[obstacle.lane].addView(obstacle.view)
 
-        obstacle.view.translationY = -dpToPx(90).toFloat()
-
+        val startY = -dpToPx(90).toFloat()
+        val endY = gameArea.height.toFloat()
         val duration = Random.nextLong(2800L, 4200L)
 
-        obstacle.view.animate()
-            .translationY(gameArea.height.toFloat())
-            .setDuration(duration)
-            .setInterpolator(LinearInterpolator())
-            .withEndAction {
-                if (!gameOver) {
+        val animation = MatrixFallAnimation(
+            fromY = startY,
+            toY = endY
+        ) { currentY ->
+            obstacle.visualY = currentY
+        }
+
+        animation.duration = duration
+        animation.interpolator = LinearInterpolator()
+        animation.fillAfter = true
+        animation.setAnimationListener(object : Animation.AnimationListener {
+            override fun onAnimationStart(animation: Animation?) {
+                obstacle.visualY = startY
+            }
+
+            override fun onAnimationEnd(animation: Animation?) {
+                if (!gameOver && obstacle.animationToken == currentToken) {
                     handler.postDelayed({
                         animateObstacle(obstacle)
                     }, Random.nextLong(300L, 900L))
                 }
             }
-            .start()
+
+            override fun onAnimationRepeat(animation: Animation?) {
+                // Not used.
+            }
+        })
+
+        obstacle.view.startAnimation(animation)
     }
 
     private fun checkCollisions() {
@@ -222,9 +264,9 @@ class MainActivity : AppCompatActivity() {
 
         for (obstacle in obstacles) {
             if (!obstacle.alreadyHit && obstacle.lane == carLane) {
-                val obstacleCenterY = obstacle.view.y + obstacle.view.height / 2f
-                val carTopY = carView.y
-                val carBottomY = carView.y + carView.height
+                val obstacleCenterY = obstacle.view.top + obstacle.visualY + obstacle.view.height / 2f
+                val carTopY = carView.top.toFloat()
+                val carBottomY = carView.bottom.toFloat()
 
                 val isNearCar = obstacleCenterY in carTopY..carBottomY
 
@@ -243,13 +285,14 @@ class MainActivity : AppCompatActivity() {
         obstacle.alreadyHit = true
         lives--
 
-        livesText.text = "Lives: $lives"
+        livesText.text = getString(R.string.lives_format, lives)
 
-        Toast.makeText(this, "Crash!", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.toast_crash), Toast.LENGTH_SHORT).show()
         vibratePhone()
 
-        obstacle.view.animate().cancel()
-        obstacle.view.translationY = -dpToPx(120).toFloat()
+        obstacle.animationToken++
+        obstacle.view.clearAnimation()
+        obstacle.visualY = -dpToPx(120).toFloat()
 
         if (lives <= 0) {
             endGame()
@@ -263,18 +306,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun endGame() {
         gameOver = true
-        statusText.text = "Game Over! Press Restart to play again"
+        statusText.text = getString(R.string.status_game_over)
         restartButton.visibility = View.VISIBLE
 
         for (obstacle in obstacles) {
-            obstacle.view.animate().cancel()
+            obstacle.animationToken++
+            obstacle.view.clearAnimation()
         }
 
-        Toast.makeText(this, "Game Over!", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.toast_game_over), Toast.LENGTH_SHORT).show()
     }
 
     private fun vibratePhone() {
-        val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
+        val vibrator = getPhoneVibrator()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             vibrator.vibrate(
@@ -284,7 +328,18 @@ class MainActivity : AppCompatActivity() {
                 )
             )
         } else {
+            @Suppress("DEPRECATION")
             vibrator.vibrate(150)
+        }
+    }
+
+    private fun getPhoneVibrator(): Vibrator {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vibratorManager = getSystemService(VibratorManager::class.java)
+            vibratorManager.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(VIBRATOR_SERVICE) as Vibrator
         }
     }
 

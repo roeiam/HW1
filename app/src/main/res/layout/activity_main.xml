@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr"
     android:background="#EAF7FA"
-    android:orientation="vertical"
     android:padding="12dp">
 
     <TextView
         android:id="@+id/titleText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
         android:gravity="center"
         android:padding="8dp"
-        android:text="Obstacle Race"
+        android:text="@string/game_title"
         android:textColor="#1B1B1B"
         android:textSize="24sp"
         android:textStyle="bold" />
@@ -23,9 +23,10 @@
         android:id="@+id/livesText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_below="@id/titleText"
         android:gravity="end"
         android:padding="6dp"
-        android:text="Lives: 3"
+        android:text="@string/lives_initial"
         android:textColor="#D50000"
         android:textSize="20sp"
         android:textStyle="bold" />
@@ -34,19 +35,66 @@
         android:id="@+id/statusText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_below="@id/livesText"
         android:gravity="center"
         android:padding="4dp"
-        android:text="Use the buttons to avoid obstacles"
+        android:text="@string/status_start"
         android:textColor="#333333"
         android:textSize="14sp" />
 
     <LinearLayout
+        android:id="@+id/buttonsLayout"
+        style="?android:attr/buttonBarStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:baselineAligned="false"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/leftButton"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="@string/button_left"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/restartButton"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:text="@string/button_restart"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/rightButton"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/button_right"
+            android:textSize="18sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/gameArea"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="match_parent"
+        android:layout_below="@id/statusText"
+        android:layout_above="@id/buttonsLayout"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="12dp"
-        android:layout_weight="1"
+        android:baselineAligned="false"
         android:background="#3E3E3E"
         android:orientation="horizontal"
         android:padding="4dp">
@@ -77,42 +125,4 @@
 
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/buttonsLayout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/leftButton"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:text="← Left"
-            android:textSize="18sp" />
-
-        <Button
-            android:id="@+id/restartButton"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="Restart"
-            android:textSize="16sp"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/rightButton"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:text="Right →"
-            android:textSize="18sp" />
-
-    </LinearLayout>
-
-</LinearLayout>
+</RelativeLayout>
